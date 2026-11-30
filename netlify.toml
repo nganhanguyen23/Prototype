@@ -1,0 +1,11 @@
+# Netlify chạy lệnh dưới đây mỗi lần đăng site:
+# nó quét các file .html trong repo và tạo manifest.json cho trang gallery.
+[build]
+  command = "node build-manifest.js"
+  publish = "."
+
+# Luôn lấy danh sách mới nhất, không để trình duyệt giữ bản cũ
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Cache-Control = "no-cache"
