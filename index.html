@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDP Prototype</title>
+<!--
+  ============================================================
+  GALLERY TỰ ĐỘNG – KHÔNG CẦN SỬA FILE NÀY KHI THÊM PROTOTYPE
+  ============================================================
+  Mỗi lần Netlify đăng site, file build-manifest.js quét toàn bộ file .html
+  trong repo và tạo manifest.json. Trang này đọc manifest.json để hiển thị.
+
+  Cách dùng:
+  - Upload file .html vào repo, đặt ở thư mục nào cũng được.
+  - File nằm trong thư mục archive/ sẽ thuộc mục "Lưu trữ", còn lại là "Hiện hành".
+  - Muốn có số phiên bản trên thẻ: đặt tên file kết thúc bằng _v2.10 (ví dụ Ten_prototype_v2.10.html).
+  - Tên file càng rõ thì tiêu đề trên thẻ càng đẹp (dấu _ sẽ thành khoảng trắng).
+  - Đổi tên, chuyển hoặc xoá file trên GitHub -> chờ khoảng 1 phút, gallery tự cập nhật.
+
+  Màu sắc: sửa các biến trong :root bên dưới nếu muốn đổi theme.
+-->
+<style>
+  :root {
+    /* Màu lấy từ prototype CDP */
+    --blue: #2b65c5;        /* màu chính */
+    --blue-dark: #1d3f82;   /* xanh đậm: tiêu đề, hover */
+    --blue-soft: #eef4fd;   /* nền xanh nhạt */
+    --accent: #e9a23b;      /* màu nhấn (cam) */
+    --arch: #6e6e6e;        /* nhãn "Lưu trữ" */
+    --red: #da3832;         /* thông báo lỗi */
+    --bg: #f5f5f5;          /* nền trang */
+    --ink: #1e1e1e;
+    --ink-2: #434343;
+    --muted: #6b6b6b;
+    --line: #d9d9d9;
+    --card: #ffffff;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+  }
+
+  /* ---------- Header ---------- */
+  .hero {
+    background: linear-gradient(135deg, #3572d6 0%, #2356ad 55%, #1d3f82 100%);
+    color: #fff;
+    border-bottom: 4px solid var(--accent);
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .hero .wrap { padding-top: 40px; padding-bottom: 36px; }
+  .eyebrow {
+    display: inline-block;
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: #fff; opacity: .85; font-weight: 700; margin-bottom: 8px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 38px); line-height: 1.15; }
+  .hero p { margin: 0; max-width: 640px; opacity: .9; font-size: 15px; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(245, 245, 245, .92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar .wrap {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: center; justify-content: space-between;
+    padding-top: 12px; padding-bottom: 12px;
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 7px 14px; border-radius: 999px; font-size: 14px; cursor: pointer;
+    font-family: inherit;
+  }
+  .tab:hover { border-color: var(--blue); }
+  .tab[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .tab .count {
+    display: inline-block; margin-left: 6px; min-width: 20px; padding: 0 6px;
+    border-radius: 999px; background: rgba(0,0,0,.08); font-size: 12px; text-align: center;
+  }
+  .tab[aria-selected="true"] .count { background: rgba(255,255,255,.25); }
+  .search {
+    flex: 1 1 220px; max-width: 320px;
+    padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
+    font-size: 14px; font-family: inherit; background: #fff; color: var(--ink);
+  }
+  .search:focus, .tab:focus-visible, .btn:focus-visible {
+    outline: 2px solid var(--blue); outline-offset: 2px;
+  }
+
+  /* ---------- Grid & cards ---------- */
+  main { padding: 28px 0 48px; }
+  .section-title { margin: 0 0 14px; font-size: 18px; color: var(--blue-dark); }
+  .section-title small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .grid {
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    margin-bottom: 36px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(43,101,197,.18); }
+
+  .thumb {
+    position: relative; aspect-ratio: 16 / 10; overflow: hidden;
+    background: var(--blue-soft); border-bottom: 1px solid var(--line);
+  }
+  .thumb iframe {
+    position: absolute; top: 0; left: 0;
+    width: 1280px; height: 800px; border: 0;
+    transform-origin: top left; pointer-events: none; background: #fff;
+  }
+  .thumb.placeholder {
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    gap: 6px; color: var(--arch);
+    background: repeating-linear-gradient(45deg, #efefef, #efefef 10px, #f7f7f7 10px, #f7f7f7 20px);
+  }
+  .thumb.placeholder svg { width: 40px; height: 40px; }
+  .thumb.placeholder .cap { font-size: 12px; color: var(--muted); }
+
+  .badge {
+    position: absolute; top: 10px; left: 10px; z-index: 2;
+    font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; color: #fff; background: var(--blue);
+  }
+  .badge.archive { background: var(--arch); }
+
+  .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .body h3 { margin: 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--muted); }
+  .ver {
+    font-weight: 700; color: var(--blue-dark); background: var(--blue-soft);
+    padding: 1px 8px; border-radius: 6px;
+  }
+  .path {
+    flex: 1; font-size: 12px; color: var(--muted); overflow-wrap: anywhere;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn {
+    flex: 1; text-align: center; text-decoration: none; cursor: pointer;
+    padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    border: 1px solid var(--blue); font-family: inherit;
+  }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.primary:hover { background: var(--blue-dark); }
+  .btn.ghost { background: #fff; color: var(--blue); }
+  .btn.ghost:hover { background: var(--blue-soft); }
+  .btn.done { background: var(--accent); border-color: var(--accent); color: #3a2a00; }
+
+  .empty {
+    text-align: center; color: var(--muted); padding: 48px 20px;
+    background: #fff; border: 1px dashed var(--line); border-radius: var(--radius);
+  }
+  .empty.error { text-align: left; border-color: var(--red); color: var(--ink-2); }
+  .empty.error strong { color: var(--red); }
+  .empty code { background: #f0f0f0; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+
+  footer { border-top: 1px solid var(--line); padding: 20px 0 32px; font-size: 13px; color: var(--muted); }
+  footer code { background: #ececec; padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 520px) {
+    .search { max-width: none; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Kho prototype</span>
+    <h1>CDP Prototype</h1>
+    <p>Tổng hợp các bản prototype HTML của dự án CDP. Danh sách tự cập nhật theo các file trong kho: mục &ldquo;Hiện hành&rdquo; là bản đang dùng, mục &ldquo;Lưu trữ&rdquo; là các phiên bản cũ.</p>
+  </div>
+</header>
+
+<nav class="toolbar" aria-label="Bộ lọc">
+  <div class="wrap">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-filter="all" aria-selected="true">Tất cả<span class="count" id="count-all">0</span></button>
+      <button class="tab" role="tab" data-filter="current" aria-selected="false">Hiện hành<span class="count" id="count-current">0</span></button>
+      <button class="tab" role="tab" data-filter="archive" aria-selected="false">Lưu trữ<span class="count" id="count-archive">0</span></button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Tìm theo tên, phiên bản hoặc đường dẫn…" aria-label="Tìm prototype">
+  </div>
+</nav>
+
+<main>
+  <div class="wrap" id="content"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    Thêm prototype: upload file <code>.html</code> vào repo (đặt ở đâu cũng được), file trong thư mục <code>archive/</code> sẽ vào mục Lưu trữ. Netlify đăng lại sau khoảng 1 phút.
+    <br><span id="gen"></span>
+  </div>
+</footer>
+
+<script>
+  var state = { filter: 'all', query: '', items: [], generatedAt: '' };
+  var content = document.getElementById('content');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function fmtDateTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + fmtDate(iso);
+  }
+
+  function groupOf(p) { return p.group === 'archive' ? 'archive' : 'current'; }
+  // Mã hoá từng đoạn đường dẫn để tên file có dấu cách, tiếng Việt, ký tự # ? vẫn mở được
+  function fileUrl(p) { return String(p.path).split('/').map(encodeURIComponent).join('/'); }
+  function absUrl(p) { return new URL(fileUrl(p), window.location.href).href; }
+
+  var ICON_ARCHIVE =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+
+  function cardHtml(p, i) {
+    var isCurrent = groupOf(p) === 'current';
+    var thumb = isCurrent
+      ? '<div class="thumb"><span class="badge">Hiện hành</span>' +
+        '<iframe loading="lazy" tabindex="-1" sandbox="allow-scripts" title="Xem trước ' + esc(p.title) + '" src="' + esc(fileUrl(p)) + '"></iframe></div>'
+      : '<div class="thumb placeholder"><span class="badge archive">Lưu trữ</span>' + ICON_ARCHIVE + '<span class="cap">Bản đã lưu trữ</span></div>';
+
+    var date = fmtDate(p.modified);
+    return '<article class="card">' + thumb +
+      '<div class="body">' +
+        '<h3>' + esc(p.title) + '</h3>' +
+        ((p.version || date)
+          ? '<div class="meta">' +
+              (p.version ? '<span class="ver">' + esc(p.version) + '</span>' : '') +
+              (date ? '<span>Cập nhật ' + esc(date) + '</span>' : '') +
+            '</div>'
+          : '') +
+        '<div class="path">' + esc(p.path) + '</div>' +
+        '<div class="actions">' +
+          '<a class="btn primary" href="' + esc(fileUrl(p)) + '" target="_blank" rel="noopener">Mở prototype</a>' +
+          '<button class="btn ghost" type="button" data-copy="' + i + '">Sao chép link</button>' +
+        '</div>' +
+      '</div></article>';
+  }
+
+  function matches(p) {
+    if (state.filter !== 'all' && groupOf(p) !== state.filter) return false;
+    if (!state.query) return true;
+    var hay = (p.title + ' ' + (p.version || '') + ' ' + p.path).toLowerCase();
+    return hay.indexOf(state.query.toLowerCase()) !== -1;
+  }
+
+  function section(title, hint, items) {
+    if (!items.length) return '';
+    return '<h2 class="section-title">' + title + '<small>' + hint + '</small></h2>' +
+      '<div class="grid">' + items.map(function (x) { return cardHtml(x.p, x.i); }).join('') + '</div>';
+  }
+
+  function fitThumbs() {
+    var thumbs = document.querySelectorAll('.thumb iframe');
+    for (var k = 0; k < thumbs.length; k++) {
+      var frame = thumbs[k];
+      var scale = frame.parentElement.clientWidth / 1280;
+      frame.style.transform = 'scale(' + scale + ')';
+    }
+  }
+
+  function updateCounts() {
+    var cur = state.items.filter(function (p) { return groupOf(p) === 'current'; }).length;
+    document.getElementById('count-all').textContent = state.items.length;
+    document.getElementById('count-current').textContent = cur;
+    document.getElementById('count-archive').textContent = state.items.length - cur;
+  }
+
+  function render() {
+    updateCounts();
+    var indexed = state.items.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return matches(x.p); });
+    var current = indexed.filter(function (x) { return groupOf(x.p) === 'current'; });
+    var archive = indexed.filter(function (x) { return groupOf(x.p) === 'archive'; });
+
+    var html = section('Hiện hành', 'đang sử dụng', current) +
+               section('Lưu trữ', 'các phiên bản cũ', archive);
+
+    if (!html) {
+      var msg;
+      if (state.query) msg = 'Không tìm thấy prototype nào khớp với &ldquo;' + esc(state.query) + '&rdquo;.';
+      else if (!state.items.length) msg = 'Chưa có file <code>.html</code> nào. Hãy upload prototype vào repo, sau khoảng 1 phút nó sẽ hiện ở đây.';
+      else if (state.filter === 'archive') msg = 'Chưa có phiên bản nào được lưu trữ.';
+      else msg = 'Chưa có prototype hiện hành.';
+      html = '<div class="empty">' + msg + '</div>';
+    }
+    content.innerHTML = html;
+    fitThumbs();
+  }
+
+  function showError(err) {
+    content.innerHTML =
+      '<div class="empty error"><strong>Không tải được danh sách prototype.</strong><br>' +
+      'Danh sách được tạo tự động khi Netlify đăng site. Hãy kiểm tra: ' +
+      '(1) repo có đủ <code>netlify.toml</code> và <code>build-manifest.js</code> ở thư mục gốc; ' +
+      '(2) tab Deploys trên Netlify báo Published (không phải Failed). ' +
+      'Nếu bạn mở file trực tiếp từ máy (file://) thì trang cũng không đọc được danh sách.' +
+      '<br><small>Chi tiết: ' + esc(err && err.message ? err.message : err) + '</small></div>';
+  }
+
+  function load() {
+    content.innerHTML = '<div class="empty">Đang tải danh sách…</div>';
+    fetch('manifest.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('manifest.json: HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        state.items = (data && data.items) || [];
+        state.generatedAt = (data && data.generatedAt) || '';
+        var gen = fmtDateTime(state.generatedAt);
+        document.getElementById('gen').textContent = gen ? 'Danh sách được tạo lúc ' + gen + '.' : '';
+        render();
+      })
+      .catch(showError);
+  }
+
+  function copyText(text, btn) {
+    function ok() {
+      var old = btn.textContent;
+      btn.textContent = 'Đã sao chép ✓';
+      btn.classList.add('done');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1600);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(ok, function () { window.prompt('Sao chép link:', text); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ok(); } catch (e) { window.prompt('Sao chép link:', text); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var tab = e.target.closest('.tab');
+    if (!tab) return;
+    state.filter = tab.getAttribute('data-filter');
+    var all = document.querySelectorAll('.tab');
+    for (var k = 0; k < all.length; k++) all[k].setAttribute('aria-selected', all[k] === tab ? 'true' : 'false');
+    render();
+  });
+
+  document.getElementById('search').addEventListener('input', function (e) {
+    state.query = e.target.value.trim();
+    render();
+  });
+
+  content.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-copy]');
+    if (!btn) return;
+    copyText(absUrl(state.items[+btn.getAttribute('data-copy')]), btn);
+  });
+
+  window.addEventListener('resize', fitThumbs);
+  load();
+</script>
+</body>
+</html>
